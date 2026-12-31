@@ -6,11 +6,11 @@ A local C and C++ workspace for iPhone, based on PyPhone’s editor, console, an
 
 ## Download
 
-Get the unsigned IPA from [cIphone v0.3-beta.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.3-beta.0).
+Get the unsigned IPA from [cIphone v1.0-alpha.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v1.0-alpha.0).
 
-The published beta reports version `0.3.0` on the phone and uses the bundle ID `co.angelintheskies.ciphone`. If you installed an earlier beta with `com.example.ciphone`, copy your `.c` files from its Files folder before removing it, then import them into the new app.
+This release reports version `1.0.0` on the phone and uses the bundle ID `co.angelintheskies.ciphone`. If you installed an earlier beta with `com.example.ciphone`, copy your `.c` files from its Files folder before removing it, then import them into the new app.
 
-The `1.0.0` test build adds C++17. Find `hello.c` and `hello.cpp` in the Files tab and run them individually. Existing files with those names are preserved.
+Version `1.0.0` adds C++17. Find `hello.c` and `hello.cpp` in the Files tab and run them individually. Existing files with those names are preserved.
 
 ## Run a C or C++ program
 
@@ -27,7 +27,7 @@ int main(void) {
 
 For programs using `scanf` or `fgets`, enter the input under **Settings → C runtime → Standard input** before running. Input is supplied as a fixed buffer, then reads return EOF.
 
-The test build precompiles `<iostream>` when it is the first include to reduce compile work on iPhone. This has passed host tests. Until the device test passes, use `printf` and `scanf` if compilation stalls.
+cIphone precompiles `<iostream>` when it is the first include to reduce compile work on iPhone. This path passed a `std::cout` test on an iPhone. For an alternate I/O path, use `printf` and `scanf`.
 
 The current build compiles one source file at a time and includes the C and C++ standard libraries. Programs use an in-memory filesystem. C++ exceptions, multiple source files, external libraries, native iOS API calls, and live interactive input are outside this alpha’s scope.
 

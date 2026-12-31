@@ -1,0 +1,48 @@
+name: Publish cIphone v1.0-alpha.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-1.0-alpha.0.yml'
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'Publish cIphone v1.0-alpha.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cIphone
+          run-id: 52930672873
+          github-token: ${{ github.token }}
+      - name: Verify and publish the tested IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import plistlib
+          from zipfile import ZipFile
+          with ZipFile("cIphone.ipa") as ipa:
+              assert ipa.testzip() is None
+              info = plistlib.loads(ipa.read("Payload/cIphone.app/Info.plist"))
+              assert info["CFBundleShortVersionString"] == "1.0.0", info
+              assert info["CFBundleIdentifier"] == "co.angelintheskies.ciphone", info
+          PY
+          sha256sum cIphone.ipa > cIphone_SHA256.txt
+          cat > release-notes.md <<'NOTES'
+          BOOM we made it to the 1s :D
+
+          c++ works now. open hello.c or hello.cpp and hit run. .c uses C17 and .cpp uses C++17, offline on your iphone
+
+          cout finally printed on the test iphone too. put #include <iostream> first and the app can use the precompiled header. the console now shows what stage it's on if a run takes a while
+
+          one source file at a time for now. have fun with the ipa
+          NOTES
+          gh release create v1.0-alpha.0 cIphone.ipa cIphone_SHA256.txt \
+            --repo "$GITHUB_REPOSITORY" --target 7b49abf78d446b7ef9b919259585f9ed546758d5 \
+            --latest --title "cIphone v1.0-alpha.0" --notes-file release-notes.md
