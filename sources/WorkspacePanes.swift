@@ -91,6 +91,16 @@ struct ScriptsPane: View {
                     }
                 } header: { Text("Your scripts") }
                   footer: { Text("Saved automatically. Also available in Files → On My iPhone → cIphone → Files.") }
+                Section("Examples") {
+                    Button {
+                        if let url = Bundle.main.url(forResource: "graphics-demo", withExtension: "c", subdirectory: "c-runtime"),
+                           let source = try? String(contentsOf: url, encoding: .utf8) {
+                            if store.create(name: "graphics-demo.c", text: source) { openEditor() }
+                        } else {
+                            store.error = "The graphics example is missing."
+                        }
+                    } label: { Label("Touch graphics demo", systemImage: "rectangle.inset.filled") }
+                }
             }
             .listStyle(.insetGrouped).navigationTitle("Your workspace").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Find a script").onAppear { store.refreshList() }

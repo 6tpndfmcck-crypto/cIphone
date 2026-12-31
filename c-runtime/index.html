@@ -1,9 +1,15 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; worker-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' file:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="graphics.css">
 <title>cIphone C runtime</title>
+<body>
+<canvas id="graphics" width="320" height="320" aria-label="Program graphics"></canvas>
 <script src="toolchain.js"></script>
 <script src="worker-source.js"></script>
+<script src="graphics.js"></script>
 <script src="runtime.js"></script>
+</body>
 </html>

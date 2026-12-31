@@ -37,9 +37,12 @@ with (runtime / "toolchain.js").open("w", encoding="utf-8") as out:
     for name in ("clang", "lld", "memfs", "sysroot.tar", "iostream.pch"):
         encoded = base64.b64encode((source / name).read_bytes()).decode("ascii")
         out.write(f"  {json.dumps(name)}: {json.dumps(encoded)},\n")
+    out.write("  \"ciphone_graphics.h\": " + json.dumps(base64.b64encode((runtime / "ciphone_graphics.h").read_bytes()).decode("ascii")) + ",\n")
     out.write("};\n")
 with (runtime / "worker-source.js").open("w", encoding="utf-8") as out:
-    worker = (source / "shared.js").read_text() + "\n" + (runtime / "worker.js").read_text()
+    worker = "\n".join(path.read_text() for path in (
+        source / "shared.js", runtime / "graphics-worker.js", runtime / "worker.js"
+    ))
     out.write("const workerSource = " + json.dumps(worker) + ";\n")
 for name in ("LICENSE", "LICENSE.llvm"):
     shutil.copyfile(source / name, runtime / ("wasm-clang-" + name))

@@ -16,6 +16,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
     @Published private(set) var ready = false
     @Published private(set) var status = "Loading C compiler…"
     @Published private(set) var running = false
+    @Published var showGraphics = false
     @Published private var stage = ""
     @Published private(set) var output = ""
     @Published private(set) var errorLine: Int?
@@ -32,7 +33,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         return lastDuration == nil ? "Ready to code" : "Finished"
     }
 
-    private let webView: WKWebView
+    let webView: WKWebView
     private var startedAt: Date?
     private var failed = false
     private var timeout: DispatchWorkItem?
@@ -87,6 +88,11 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
+    func closeGraphics() {
+        showGraphics = false
+        stop()
+    }
+
     func stop() {
         if running { endWorker(message: "Stopped. Last stage: \(stage).", failed: false) }
     }
@@ -113,7 +119,13 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         }
         guard running, run == generation else { return }
         switch kind {
-        case "stage": stage = text
+        case "graphics": showGraphics = true
+        case "stage":
+            stage = text
+            if text == "Drawing frames" {
+                timeout?.cancel()
+                timeout = nil
+            }
         case "output": output += text
         case "done": finish(failed: false)
         case "failed":
@@ -133,6 +145,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        showGraphics = false
         ready = false
         status = "Reloading C compiler…"
         if running {

@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           app=build/Build/Products/Release-iphoneos/cIphone.app
-          for resource in index.html runtime.js worker-source.js toolchain.js wasm-clang-LICENSE wasm-clang-LICENSE.llvm; do
+          for resource in index.html runtime.js worker-source.js toolchain.js graphics.js graphics.css graphics-demo.c ciphone_graphics.h wasm-clang-LICENSE wasm-clang-LICENSE.llvm; do
             test -s "$app/c-runtime/$resource"
           done
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"

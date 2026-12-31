@@ -18,6 +18,10 @@ function write(text) {
 }
 
 self.onmessage = async ({ data }) => {
+    if (data.type === "tick" || data.type === "touch") {
+        handleGraphicsEvent(data);
+        return;
+    }
     let stage = "Preparing toolchain";
     function updateStage(text) {
         stage = text;
@@ -34,6 +38,9 @@ self.onmessage = async ({ data }) => {
         api.hostLog = () => {};
         api.hostLogAsync = (_, promise) => promise;
         await api.ready;
+        if (data.assets["ciphone_graphics.h"]) {
+            api.memfs.addFile("include/ciphone_graphics.h", data.assets["ciphone_graphics.h"]);
+        }
         const cpp = data.language === "cpp";
         const sourceName = cpp ? "main.cpp" : "main.c";
         api.memfs.addFile(sourceName, new TextEncoder().encode(data.source));
@@ -55,16 +62,23 @@ self.onmessage = async ({ data }) => {
         updateStage("Loading linker");
         const lld = await api.getModule("lld");
         updateStage("Linking program");
-        await api.run(lld, "wasm-ld", "--no-threads",
+        await api.run(lld, "wasm-ld", "--no-threads", "--export-dynamic",
             "-z", "stack-size=1048576", "--max-memory=67108864", "-Llib/wasm32-wasi",
-            "lib/wasm32-wasi/crt1.o", "main.o", ...(cpp ? ["-lc++", "-lc++abi"] : []), "-lc", "-o", "main.wasm");
+            "lib/wasm32-wasi/crt1.o", "main.o", ...(cpp ? ["-lc++", "-lc++abi"] : []), "-lc", "-lcanvas", "-o", "main.wasm");
         updateStage("Loading program");
         const program = await WebAssembly.compile(api.memfs.getFileContents("main.wasm"));
         api.memfs.setStdinStr(data.stdin);
         updateStage("Running program");
-        await api.run(program, "main");
+        const app = await api.run(program, "main");
+        flushGraphics();
         flush();
-        self.postMessage({ type: "done" });
+        if (app && animationRequested) {
+            touchTarget = app.exports.ciphone_touch;
+            self.postMessage({ type: "stage", text: "Drawing frames" });
+            self.postMessage({ type: "frame" });
+        } else {
+            self.postMessage({ type: "done" });
+        }
     } catch (error) {
         flush();
         self.postMessage({ type: "failed", text: stage + ": " + error.message });

@@ -5,9 +5,11 @@ import { runInThisContext } from "node:vm";
 const assets = Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar", "iostream.pch"].map(name => [
     name, new Uint8Array(readFileSync(".c-toolchain/" + name)).buffer
 ]));
+assets["ciphone_graphics.h"] = new Uint8Array(readFileSync("c-runtime/ciphone_graphics.h")).buffer;
 let events;
 globalThis.self = { postMessage: event => events.push(event) };
 runInThisContext(readFileSync(".c-toolchain/shared.js", "utf8") + "\n" +
+                 readFileSync("c-runtime/graphics-worker.js", "utf8") + "\n" +
                  readFileSync("c-runtime/worker.js", "utf8"));
 
 async function execute(source, stdin = "", language = "c") {
@@ -99,3 +101,27 @@ const cppWithMacro = await execute("#define LOCAL_OPTION 1\n#include <iostream>\
 assert.equal(cppWithMacro.last.type, "done");
 assert.equal(cppWithMacro.output, "1");
 assert.ok(cppWithMacro.stages.includes("Compiling source"));
+
+const demo = readFileSync("c-runtime/graphics-demo.c", "utf8");
+await execute(demo);
+assert.equal(events.at(-1).type, "frame", JSON.stringify(events));
+assert.deepEqual(events.find(event => event.type === "graphics").commands, [["width", 320], ["height", 320]]);
+events = [];
+await self.onmessage({ data: { type: "touch", x: 100, y: 140, down: true } });
+await self.onmessage({ data: { type: "tick", time: 3000 } });
+assert.ok(events.some(event => event.type === "graphics" &&
+    event.commands.some(command => command[0] === "arc" && command[1] === 100 && command[2] === 140)));
+assert.equal(events.at(-1).type, "frame");
+console.log("C graphics window, animation and touch callback passed.");
+const staticCpp = await execute(`
+#include <ciphone_graphics.h>
+int main() {
+    graphics_open(240, 160);
+    graphics_color("#53dcca");
+    graphics_rect(10, 15, 100, 60);
+}
+`, "", "cpp");
+assert.equal(staticCpp.last.type, "done", JSON.stringify(staticCpp));
+assert.ok(events.some(event => event.type === "graphics" &&
+    event.commands.some(command => command[0] === "fillRect")));
+console.log("C++ graphics drawing passed.");

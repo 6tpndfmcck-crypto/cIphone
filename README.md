@@ -31,6 +31,12 @@ cIphone precompiles `<iostream>` when it is the first include to reduce compile 
 
 The current build compiles one source file at a time and includes the C and C++ standard libraries. Programs use an in-memory filesystem. C++ exceptions, multiple source files, external libraries, native iOS API calls, and live interactive input are outside this alpha’s scope.
 
+## Graphics window
+
+In **Files → Examples**, open **Touch graphics demo** and tap **Run**. Drag on the canvas to move the ball and tap **Close** to stop it. The graphics build works offline and the console still captures program output.
+
+Include `<ciphone_graphics.h>` from either C or C++. Use `graphics_open(width, height)` to open the window, and `graphics_rect`, `graphics_circle`, and `graphics_text` to draw. The [demo source](c-runtime/graphics-demo.c) shows how to request animation frames and receive touch coordinates. For C++ callbacks, use `extern "C"`. This API provides one 2D canvas per run.
+
 ## Terminal
 
 The Terminal tab has a compact command bar with history and a menu for copying or clearing the output. Type `help` for the available built-in commands. Use **Run** in the editor to compile C or C++.

@@ -7,15 +7,31 @@ function send(message) {
 function stopC() {
     if (worker) worker.terminate();
     worker = null;
+    activePointer = null;
 }
 function runC(source, stdin, run, language) {
     stopC();
+    resetGraphics();
     const url = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     try {
         const current = new Worker(url);
         worker = current;
         current.onmessage = ({ data }) => {
             if (worker !== current) return;
+            if (data.type === "graphics") {
+                paintGraphics(data.commands);
+                if (!graphicsOpen) {
+                    graphicsOpen = true;
+                    send({ type: "graphics", run });
+                }
+                return;
+            }
+            if (data.type === "frame") {
+                requestAnimationFrame(time => {
+                    if (worker === current) current.postMessage({ type: "tick", time });
+                });
+                return;
+            }
             send({ ...data, run });
             if (data.type === "done" || data.type === "failed") stopC();
         };

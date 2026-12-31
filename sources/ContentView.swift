@@ -55,6 +55,9 @@ struct ContentView: View {
         .background(Color(.systemGroupedBackground)).tint(.primary)
         .preferredColorScheme(appearance == "system" ? nil : (appearance == "light" ? .light : .dark))
         .sheet(isPresented: $showSettings) { SettingsPane(runner: runner) }
+        .fullScreenCover(isPresented: $runner.showGraphics, onDismiss: { runner.stop() }) {
+            GraphicsWindow(runner: runner)
+        }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.cSource, .cPlusPlusSource, .plainText, .text], onCompletion: handleImport)
         .fileExporter(isPresented: $showExporter, document: CFile(text: scripts.code), contentType: (SourceLanguage(filename: scripts.name) ?? .c).contentType,
                       defaultFilename: (scripts.name as NSString).deletingPathExtension) { result in
