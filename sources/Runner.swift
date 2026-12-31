@@ -2,14 +2,6 @@ import Combine
 import Foundation
 import WebKit
 
-// Kept for the shared console renderer. C output is plain text or ANSI.
-struct Widget {
-    let id: Int
-    let kind: String
-    let image_data: String?
-    let image_revision: Int
-}
-
 private final class RuntimeMessages: NSObject, WKScriptMessageHandler {
     weak var runner: Runner?
 

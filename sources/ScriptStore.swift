@@ -7,8 +7,7 @@ struct SavedScript: Identifiable {
     let modified: Date
 }
 
-/// Autosaved, Files-visible scripts. The v1 draft is copied once and retained in
-/// defaults. A pending v2 draft survives termination before the debounce fires.
+/// Autosaved, Files-visible scripts. Pending drafts survive termination before the debounce fires.
 final class ScriptStore: ObservableObject {
     @Published private(set) var scripts: [SavedScript] = []
     @Published private(set) var name = "untitled.c"
@@ -28,14 +27,6 @@ final class ScriptStore: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: true)
             var preferred = defaults.string(forKey: "v2.activeScript")
-            if !defaults.bool(forKey: "v2.migrated") {
-                if let legacy = defaults.string(forKey: "code") {
-                    let migrated = uniqueName(defaults.string(forKey: "filename") ?? "script")
-                    try write(legacy, to: migrated)
-                    preferred = migrated
-                }
-                defaults.set(true, forKey: "v2.migrated")
-            }
             if let draft = defaults.string(forKey: "v2.draft.text"),
                let draftName = defaults.string(forKey: "v2.draft.name") {
                 let safeName = Self.filename(draftName)
@@ -59,7 +50,7 @@ final class ScriptStore: ObservableObject {
             let selected = scripts.first(where: { $0.name == preferred })?.name ?? scripts[0].name
             try load(selected)
         } catch {
-            code = defaults.string(forKey: "v2.draft.text") ?? defaults.string(forKey: "code") ?? ""
+            code = defaults.string(forKey: "v2.draft.text") ?? ""
             name = Self.filename(defaults.string(forKey: "v2.draft.name") ?? "recovered")
             isSaved = false
             self.error = "Your draft is still available, but scripts couldn't be opened: " + error.localizedDescription

@@ -4,7 +4,7 @@ A local C workspace for iPhone, based on PyPhone’s editor, console, and file b
 
 ## Download
 
-Get the unsigned IPA from [cIphone v0.1.0-beta.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.1.0-beta.0).
+Get the unsigned IPA from [cIphone v0.2.0-beta.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.2.0-beta.0).
 
 ## Run a C program
 
@@ -22,6 +22,10 @@ int main(void) {
 For programs using `scanf` or `fgets`, enter the input under **Settings → C runtime → Standard input** before running. Input is supplied as a fixed buffer, then reads return EOF.
 
 This first version compiles one C file at a time. It supports the bundled C standard library and runs with an in-memory filesystem. It does not provide C++, external libraries, system processes, native iOS API calls, shared headers from Files, or live interactive input.
+
+## Terminal
+
+The Terminal tab has a compact command bar with history and a menu for copying or clearing the output. Type `help` for the available built-in commands. Use **Run** in the editor to compile C. The C/C++ header mark reflects the project direction. This beta runs C17.
 
 ## Build
 

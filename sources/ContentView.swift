@@ -45,7 +45,7 @@ struct ContentView: View {
                 ConsolePane(runner: runner, fontSize: CGFloat(fontSize), goToError: canShowError ? goToError : nil)
                     .tabItem { Label("Console", systemImage: "terminal") }.tag(WorkspaceTab.console)
                 ShellPane(runner: runner, fontSize: CGFloat(fontSize))
-                    .tabItem { Label("Terminal", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(WorkspaceTab.terminal)
+                    .tabItem { Label("Terminal", systemImage: "terminal") }.tag(WorkspaceTab.terminal)
                 ScriptsPane(store: scripts, openEditor: { tab = .code }, importFile: { showImporter = true })
                     .tabItem { Label("Files", systemImage: "folder") }.tag(WorkspaceTab.files)
             }
@@ -76,9 +76,10 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .font(.system(size: 20, weight: .bold)).foregroundStyle(.primary)
-                .frame(width: 42, height: 42).background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+            Text("C/C++")
+                .font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.primary)
+                .frame(width: 48, height: 42).background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("cIphone").font(.title3.bold())
                 Text(runner.executionStatus).font(.caption).foregroundStyle(.secondary).lineLimit(1)

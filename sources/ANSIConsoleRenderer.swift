@@ -7,7 +7,7 @@ enum ANSIConsoleRenderer {
         var bold = false
     }
 
-    // SGR colors from Colorama and Python error reporting. Unsupported CSI
+    // SGR colors from compiler diagnostics and program output. Unsupported CSI
     // commands are consumed rather than displayed as escape-code clutter.
     static func render(_ source: String, fontSize: CGFloat) -> NSAttributedString {
         var state = State()

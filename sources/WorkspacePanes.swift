@@ -18,9 +18,7 @@ struct ConsolePane: View {
                 }
                 Menu {
                     Button {
-                        let copy = runner.output.replacingOccurrences(
-                            of: "\u{001F}PYPHONE_IMAGE:[0-9]+\u{001E}", with: "[image]", options: .regularExpression)
-                        UIPasteboard.general.string = ANSIConsoleRenderer.render(copy, fontSize: fontSize).string
+                        UIPasteboard.general.string = ANSIConsoleRenderer.render(runner.output, fontSize: fontSize).string
                     } label: { Label("Copy output", systemImage: "doc.on.doc") }.disabled(runner.output.isEmpty)
                     Button { runner.clearOutput() } label: { Label("Clear console", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle").frame(width: 40, height: 44) }
@@ -149,34 +147,77 @@ struct ShellPane: View {
     @State private var historyIndex = 0
     @State private var followRequest = 0
 
+    private var canSubmit: Bool {
+        !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Terminal").font(.headline)
+            HStack(spacing: 10) {
+                Label("Terminal", systemImage: "terminal").font(.subheadline.weight(.semibold))
                 Spacer()
-                Button("Clear") { runner.terminalOutput = "" }
-            }.padding(14)
+                Menu {
+                    Button {
+                        UIPasteboard.general.string = runner.terminalOutput
+                    } label: { Label("Copy output", systemImage: "doc.on.doc") }
+                    Button {
+                        runner.runTerminal("clear")
+                    } label: { Label("Clear terminal", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis.circle").font(.body)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Terminal actions")
+                .disabled(runner.terminalOutput.isEmpty)
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 4)
             Divider()
             GeometryReader { viewport in
-                TerminalView(output: runner.terminalOutput, fontSize: fontSize, followRequest: followRequest)
+                TerminalView(output: runner.terminalOutput, fontSize: fontSize,
+                             followRequest: followRequest, accessibilityID: "terminalOutput")
                     .frame(width: viewport.size.width, height: viewport.size.height)
             }
-            HStack {
-                Button { recall(-1) } label: { Image(systemName: "arrow.up") }
-                    .disabled(historyIndex == 0).accessibilityLabel("Previous command")
-                Button { recall(1) } label: { Image(systemName: "arrow.down") }
-                    .disabled(historyIndex >= history.count).accessibilityLabel("Next command")
-                TextField("Enter command…", text: $command)
+            Divider()
+            HStack(spacing: 8) {
+                Text("$")
+                    .font(.system(size: fontSize, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color(uiColor: .systemTeal))
+                    .accessibilityHidden(true)
+                TextField("Type a command", text: $command)
                     .font(.system(size: fontSize, design: .monospaced))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .onSubmit(submit).submitLabel(.send)
                     .accessibilityIdentifier("terminalCommand")
-                Button("Send", action: submit)
-
-            }.padding(14)
+                Button { recall(-1) } label: {
+                    Image(systemName: "chevron.up").frame(width: 36, height: 44)
+                }
+                .disabled(historyIndex == 0)
+                .accessibilityLabel("Previous command")
+                Button { recall(1) } label: {
+                    Image(systemName: "chevron.down").frame(width: 36, height: 44)
+                }
+                .disabled(historyIndex >= history.count)
+                .accessibilityLabel("Next command")
+                Button(action: submit) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.title2).foregroundStyle(Color(uiColor: .systemTeal))
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(!canSubmit)
+                .opacity(canSubmit ? 1 : 0.4)
+                .accessibilityLabel("Send command")
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 14)
+            .padding(.trailing, 4)
+            .background(Color(uiColor: .secondarySystemBackground))
         }
-        .background(Color(.systemBackground)).clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(Color(uiColor: .systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.secondary.opacity(0.2)))
         .padding(.horizontal, 10)
+        .padding(.bottom, 6)
     }
 
     private func recall(_ delta: Int) {
