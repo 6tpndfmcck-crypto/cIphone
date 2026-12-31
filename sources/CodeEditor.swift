@@ -6,34 +6,10 @@ enum Vocab {
         s.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
     }
 
-    static let globals: [String] =
-        words("False None True and as assert async await break case class continue def del elif else except finally for from global if import in is lambda match nonlocal not or pass raise return try while with yield")
-        + words("abs all any bin bool bytes callable chr dict dir divmod enumerate eval exec filter float format frozenset getattr globals hasattr hash hex id input int isinstance issubclass iter len list locals map max min next object oct open ord pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip")
-        + words("Exception ValueError TypeError KeyError IndexError RuntimeError StopIteration KeyboardInterrupt ZeroDivisionError AttributeError ImportError NameError OSError")
-        + words("math random time json os sys datetime re string numpy np collections itertools functools threading statistics decimal fractions copy textwrap base64 hashlib uuid pathlib typing dataclasses enum csv sqlite3 urllib heapq bisect pilIOS pyUI colorama sdl2 pygame")
-        + words("ui label entry button clear")
-
-    static let generic: [String] = words("append extend insert remove pop sort reverse index count join split strip lstrip rstrip replace upper lower title capitalize format startswith endswith find keys values items get update add copy clear isdigit isalpha")
-
-    private static let npWords = words("array arange linspace zeros ones empty full eye identity random sum mean median std var min max argmax argmin dot matmul sqrt exp log sin cos tan abs reshape shape concatenate stack vstack hstack where sort argsort unique cumsum prod transpose linalg pi e inf nan ndarray float64 int64 round floor ceil clip diff any all isnan zeros_like ones_like")
-
-    static let members: [String: [String]] = [
-        "numpy": npWords,
-        "np": npWords,
-        "math": words("pi e tau inf nan sqrt pow exp log log2 log10 sin cos tan asin acos atan atan2 sinh cosh tanh floor ceil fabs factorial gcd lcm hypot degrees radians isclose isnan isinf trunc comb perm prod dist fsum"),
-        "random": words("random randint randrange choice choices shuffle sample uniform gauss seed betavariate expovariate"),
-        "time": words("time sleep monotonic perf_counter process_time strftime localtime gmtime ctime"),
-        "json": words("dumps loads dump load"),
-        "os": words("getcwd listdir path environ mkdir remove rename getenv sep walk"),
-        "sys": words("argv path version platform exit stdout stderr modules maxsize"),
-        "datetime": words("datetime date time timedelta timezone"),
-        "string": words("ascii_letters ascii_lowercase ascii_uppercase digits punctuation whitespace"),
-        "ui": words("label entry button clear"),
-        "pilIOS": words("Image new save open load draw pixel line rectangle ellipse text resize crop rotate paste getpixel putpixel"),
-        "colorama": words("Fore Back Style init just_fix_windows_console RESET BLACK RED GREEN YELLOW BLUE MAGENTA CYAN WHITE LIGHTBLACK_EX LIGHTRED_EX LIGHTGREEN_EX LIGHTYELLOW_EX LIGHTBLUE_EX LIGHTMAGENTA_EX LIGHTCYAN_EX LIGHTWHITE_EX BRIGHT DIM NORMAL"),
-        "sdl2": words("SDL_Init SDL_Quit SDL_GetError SDL_GetVersion SDL_INIT_VIDEO SDL_INIT_AUDIO SDL_CreateWindow SDL_DestroyWindow SDL_PollEvent SDL_Delay SDL_WINDOW_SHOWN SDL_WINDOWPOS_CENTERED"),
-        "pygame": words("init quit display event draw time image font mixer Surface Rect Color Vector2 Vector3 sprite transform key mouse QUIT KEYDOWN KEYUP MOUSEBUTTONDOWN MOUSEBUTTONUP MOUSEMOTION FINGERDOWN FINGERUP FINGERMOTION SCALED"),
-    ]
+    static let globals = words("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool NULL true false")
+        + words("main printf puts putchar scanf fgets getchar fprintf snprintf malloc calloc realloc free memcpy memmove memset strlen strcmp strcpy exit abort sqrt pow sin cos stdin stdout stderr size_t uint32_t int32_t stdio stdlib string stdint stdbool math")
+    static let generic: [String] = []
+    static let members: [String: [String]] = [:]
 
     static let symbols: [String] = ["(", ")", ":", "\"", "'", "=", "[", "]", "{", "}", "_", "#", ".", ",", "+", "-", "*", "/", "%", "<", ">"]
 }
@@ -223,7 +199,7 @@ struct CodeEditor: UIViewRepresentable {
             guard range.location <= source.length else { return true }
             let preceding = source.substring(to: range.location)
             let line = preceding.components(separatedBy: "\n").last ?? ""
-            let indent = PythonIndentation.continuation(for: line)
+            let indent = CIndentation.continuation(for: line)
             guard !indent.isEmpty, let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
                   let end = textView.position(from: start, offset: range.length),
                   let selection = textView.textRange(from: start, to: end) else { return true }
@@ -303,16 +279,15 @@ struct CodeEditor: UIViewRepresentable {
 
             // Paint calls first so a keyword like `if` keeps its own color before a parenthesis.
             paint(#"\b[^\W\d]\w*(?=[^\S\r\n]*\()"#, Self.functionColor)
-            paint(#"\b(False|None|True|and|as|async|await|class|def|global|in|is|lambda|nonlocal|not|or)\b"#, Self.keywordColor)
-            paint(#"\b(assert|break|continue|del|elif|else|except|finally|for|from|if|import|pass|raise|return|try|while|with|yield)\b"#, Self.controlColor)
+            paint(#"\b(auto|char|const|double|enum|extern|float|inline|int|long|register|restrict|short|signed|sizeof|static|struct|typedef|union|unsigned|void|volatile|_Bool|NULL|true|false)\b"#, Self.keywordColor)
+            paint(#"\b(break|case|continue|default|do|else|for|goto|if|return|switch|while)\b"#, Self.controlColor)
             paint(#"\b[0-9]+(?:\.[0-9]+)?\b"#, Self.numberColor)
-            // One combined scan keeps # inside strings and quotes inside comments
-            // from being mistaken for separate tokens. Include multiline strings.
-            let literals = #"(?:[rRuUbBfF]{0,2})?(?:\"\"\"[\s\S]*?(?:\"\"\"|\z)|\'\'\'[\s\S]*?(?:\'\'\'|\z)|\"(?:\\.|[^\"\\\r\n])*(?:\"|$)|'(?:\\.|[^'\\\r\n])*(?:'|$))|#[^\r\n]*"#
+            // Match literals and comments in one pass so their delimiters do not overlap.
+            let literals = #"/\*[\s\S]*?(?:\*/|\z)|//[^\r\n]*|"(?:\\.|[^"\\\r\n])*(?:"|$)|'(?:\\.|[^'\\\r\n])*(?:'|$)"#
             if let regex = try? NSRegularExpression(pattern: literals, options: [.anchorsMatchLines]) {
                 for match in regex.matches(in: source, range: full) {
                     let token = ns.substring(with: match.range)
-                    let color = token.hasPrefix("#") ? Self.commentColor : Self.stringColor
+                    let color = token.hasPrefix("/") ? Self.commentColor : Self.stringColor
                     highlighted.addAttribute(.foregroundColor, value: color, range: match.range)
                 }
             }
@@ -462,7 +437,7 @@ struct CodeEditor: UIViewRepresentable {
 
         private func definedWords(_ text: String) -> [String] {
             let patterns = [
-                #"(?m)\b(?:async\s+def|def|class)\s+([A-Za-z_][A-Za-z0-9_]*)"#,
+                #"(?m)\b(?:struct|union|enum)\s+([A-Za-z_][A-Za-z0-9_]*)"#,
                 #"(?m)^\s*(?:from\s+[\w.]+\s+import\s+|import\s+)([A-Za-z_][A-Za-z0-9_]*)"#,
                 #"(?m)\b([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)"#
             ]
@@ -485,7 +460,7 @@ struct CodeEditor: UIViewRepresentable {
                 if let known = Vocab.members[owner] {
                     pool = known
                 } else {
-                    // Unknown objects can still offer common Python methods and names in this file.
+                    // Unknown objects can still offer names declared in this file.
                     pool = Vocab.generic + documentWords(text)
                 }
             } else {

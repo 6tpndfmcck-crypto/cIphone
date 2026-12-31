@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInThisContext } from "node:vm";
+
+const assets = Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar"].map(name => [
+    name, new Uint8Array(readFileSync(".c-toolchain/" + name)).buffer
+]));
+let events;
+globalThis.self = { postMessage: event => events.push(event) };
+runInThisContext(readFileSync(".c-toolchain/shared.js", "utf8") + "\n" +
+                 readFileSync("c-runtime/worker.js", "utf8"));
+
+async function execute(source, stdin = "") {
+    events = [];
+    await self.onmessage({ data: { assets, source, stdin } });
+    return {
+        last: events.at(-1),
+        output: events.filter(event => event.type === "output").map(event => event.text).join("")
+    };
+}
+
+const result = await execute(`
+#include <stdio.h>
+#include <stdlib.h>
+
+struct Pair { int left, right; };
+
+static int total(const struct Pair *pairs, int count) {
+    int result = 0;
+    for (int i = 0; i < count; i++) {
+        result += pairs[i].left + pairs[i].right;
+    }
+    return result;
+}
+
+int main(void) {
+    struct Pair *pairs = malloc(2 * sizeof *pairs);
+    if (!pairs) return 1;
+    if (scanf("%d", &pairs[0].left) != 1) return 2;
+    pairs[0].right = 2;
+    pairs[1] = (struct Pair){3, 4};
+    printf("total=%d\\n", total(pairs, 2));
+    free(pairs);
+    return 0;
+}
+`, "9\n");
+assert.equal(result.last.type, "done", JSON.stringify(result));
+assert.match(result.output, /total=18/);
+
+const invalid = await execute("int main(void) { return missing; }");
+assert.equal(invalid.last.type, "failed");
+assert.match(invalid.output, /main\.c:1:/);
+assert.match(invalid.output, /undeclared identifier/);
+
+const cpp = await execute("class Example {}; int main(void) { return 0; }");
+assert.equal(cpp.last.type, "failed");
+
+const nonzero = await execute("int main(void) { return 7; }");
+assert.equal(nonzero.last.type, "failed");
+assert.match(nonzero.last.text, /7/);
+console.log("C17 compilation, stdin, stdout, diagnostics and exit status passed.");

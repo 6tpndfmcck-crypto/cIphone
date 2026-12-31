@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
 
-struct PyFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pythonScript, .plainText] }
+struct CFile: FileDocument {
+    static var readableContentTypes: [UTType] { [.cSource, .plainText] }
     var text: String
     init(text: String) { self.text = text }
     init(configuration: ReadConfiguration) throws {
@@ -31,7 +31,6 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var showSettings = false
-    @State private var showPackages = false
     @State private var showRename = false
     @State private var renameText = ""
     @State private var findRequest = 0
@@ -47,8 +46,7 @@ struct ContentView: View {
                     .tabItem { Label("Console", systemImage: "terminal") }.tag(WorkspaceTab.console)
                 ShellPane(runner: runner, fontSize: CGFloat(fontSize))
                     .tabItem { Label("Terminal", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(WorkspaceTab.terminal)
-                ScriptsPane(store: scripts, openEditor: { tab = .code }, importFile: { showImporter = true },
-                            openPackages: { showPackages = true })
+                ScriptsPane(store: scripts, openEditor: { tab = .code }, importFile: { showImporter = true })
                     .tabItem { Label("Files", systemImage: "folder") }.tag(WorkspaceTab.files)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -57,15 +55,8 @@ struct ContentView: View {
         .background(Color(.systemGroupedBackground)).tint(.primary)
         .preferredColorScheme(appearance == "system" ? nil : (appearance == "light" ? .light : .dark))
         .sheet(isPresented: $showSettings) { SettingsPane(runner: runner) }
-        .sheet(isPresented: $showPackages) {
-            PackagesPane(runner: runner) { spec in
-                runner.run("pip install " + spec, name: "Package install")
-                showPackages = false
-                tab = .console
-            }
-        }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pythonScript, .plainText, .text], onCompletion: handleImport)
-        .fileExporter(isPresented: $showExporter, document: PyFile(text: scripts.code), contentType: .pythonScript,
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.cSource, .plainText, .text], onCompletion: handleImport)
+        .fileExporter(isPresented: $showExporter, document: CFile(text: scripts.code), contentType: .cSource,
                       defaultFilename: (scripts.name as NSString).deletingPathExtension) { result in
             if case .failure(let error) = result { scripts.error = "Couldn't export: " + error.localizedDescription }
         }
@@ -74,13 +65,12 @@ struct ContentView: View {
             Button("Save") { scripts.rename(renameText) }
             Button("Cancel", role: .cancel) {}
         }
-        .alert("PyPhone", isPresented: Binding(get: { scripts.error != nil }, set: { if !$0 { scripts.error = nil } })) {
+        .alert("cIphone", isPresented: Binding(get: { scripts.error != nil }, set: { if !$0 { scripts.error = nil } })) {
             Button("OK", role: .cancel) { scripts.error = nil }
         } message: { Text(scripts.error ?? "") }
         .onChange(of: scenePhase) { phase in
             if phase == .active { scripts.reloadFromFiles() } else { scripts.save() }
         }
-        .onChange(of: runner.prompt) { prompt in if prompt != nil { tab = runner.terminalActive ? .terminal : .console } }
         .onChange(of: scripts.name) { _ in lineRequest = 0; findRequest = 0; targetLine = 1 }
     }
 
@@ -90,7 +80,7 @@ struct ContentView: View {
                 .font(.system(size: 20, weight: .bold)).foregroundStyle(.primary)
                 .frame(width: 42, height: 42).background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 3) {
-                Text("PyPhone").font(.title3.bold())
+                Text("cIphone").font(.title3.bold())
                 Text(runner.executionStatus).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -122,8 +112,7 @@ struct ContentView: View {
                     Button { showImporter = true } label: { Label("Import from Files", systemImage: "square.and.arrow.down") }
                     Button { renameText = scripts.name; showRename = true } label: { Label("Rename", systemImage: "pencil") }
                     Button { scripts.duplicate() } label: { Label("Duplicate", systemImage: "doc.on.doc") }
-                    Button { showPackages = true } label: { Label("Install Python package", systemImage: "shippingbox") }
-                    Button { scripts.save(); showExporter = true } label: { Label("Export .py file", systemImage: "square.and.arrow.up") }
+                    Button { scripts.save(); showExporter = true } label: { Label("Export .c file", systemImage: "square.and.arrow.up") }
                 } label: { Image(systemName: "ellipsis.circle").frame(width: 36, height: 40) }
                 .accessibilityLabel("Script actions")
             }.padding(.leading, 14).padding(.trailing, 6)
@@ -136,7 +125,7 @@ struct ContentView: View {
             }
             Divider()
             HStack {
-                Text("Python 3.15")
+                Text("C17")
                 Spacer()
                 Text("\(scripts.code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }) lines")
             }.font(.caption2.monospaced()).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.vertical, 7)
@@ -167,26 +156,5 @@ struct ContentView: View {
             let text = try String(contentsOf: url, encoding: .utf8)
             if scripts.create(name: url.lastPathComponent, text: text) { tab = .code }
         } catch { scripts.error = "Couldn't import the script: " + error.localizedDescription }
-    }
-}
-
-struct WidgetView: View {
-    let w: Widget
-    @ObservedObject var runner: Runner
-    var body: some View {
-        switch w.kind {
-        case "button":
-            Button(w.text) { runner.tap(w.id) }.buttonStyle(.borderedProminent).disabled(runner.running)
-        case "image":
-            if let encoded = w.image_data, let data = Data(base64Encoded: encoded), let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage).resizable().interpolation(.none).scaledToFit()
-                    .frame(maxWidth: 380, maxHeight: 620).frame(maxWidth: .infinity)
-            } else { Text("Couldn't load image: " + w.text).foregroundStyle(.secondary) }
-        case "entry":
-            TextField(w.placeholder, text: Binding(get: { w.text }, set: { runner.setText(w.id, $0) })).textFieldStyle(.roundedBorder)
-        default:
-            Text(w.text).font(.system(size: 15, design: .monospaced)).lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 }

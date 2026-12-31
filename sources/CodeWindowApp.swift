@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PyPhoneApp: App {
+struct CIphoneApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

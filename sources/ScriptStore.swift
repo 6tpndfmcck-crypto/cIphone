@@ -11,7 +11,7 @@ struct SavedScript: Identifiable {
 /// defaults. A pending v2 draft survives termination before the debounce fires.
 final class ScriptStore: ObservableObject {
     @Published private(set) var scripts: [SavedScript] = []
-    @Published private(set) var name = "untitled.py"
+    @Published private(set) var name = "untitled.c"
     @Published private(set) var code = ""
     @Published private(set) var isSaved = true
     @Published var error: String?
@@ -70,13 +70,13 @@ final class ScriptStore: ObservableObject {
 
     static func filename(_ raw: String) -> String {
         var stem = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if stem.lowercased().hasSuffix(".py") { stem = String(stem.dropLast(3)) }
+        if stem.lowercased().hasSuffix(".c") { stem = String(stem.dropLast(2)) }
         stem = String(stem.unicodeScalars.map { scalar -> Character in
             if CharacterSet.controlCharacters.contains(scalar) || "/\\:".unicodeScalars.contains(scalar) { return "_" }
             return Character(String(scalar))
         })
         stem = String(stem.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).prefix(80))
-        return (stem.isEmpty ? "untitled" : stem) + ".py"
+        return (stem.isEmpty ? "untitled" : stem) + ".c"
     }
 
     private func url(_ name: String) -> URL { directory.appendingPathComponent(Self.filename(name)) }
@@ -86,7 +86,7 @@ final class ScriptStore: ObservableObject {
         var candidate = base
         var number = 2
         while FileManager.default.fileExists(atPath: url(candidate).path) {
-            candidate = String((base as NSString).deletingPathExtension.prefix(65)) + " \(number).py"
+            candidate = String((base as NSString).deletingPathExtension.prefix(65)) + " \(number).c"
             number += 1
         }
         return candidate
@@ -153,7 +153,7 @@ final class ScriptStore: ObservableObject {
                 includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey],
                 options: [.skipsHiddenFiles])
             scripts = files.compactMap { file in
-                guard file.pathExtension.lowercased() == "py",
+                guard file.pathExtension.lowercased() == "c",
                       Self.filename(file.lastPathComponent) == file.lastPathComponent,
                       let info = try? file.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey]),
                       info.isRegularFile == true, info.isSymbolicLink != true else { return nil }

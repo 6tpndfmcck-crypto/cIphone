@@ -5,9 +5,7 @@ struct ConsolePane: View {
     @ObservedObject var runner: Runner
     let fontSize: CGFloat
     var goToError: (() -> Void)?
-    @State private var input = ""
     @State private var followRequest = 0
-    @FocusState private var inputFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,7 +27,7 @@ struct ConsolePane: View {
                 .accessibilityLabel("Console actions")
             }.padding(.leading, 14).padding(.trailing, 4)
             Divider()
-            if runner.output.isEmpty && runner.widgets.isEmpty && !runner.running {
+            if runner.output.isEmpty && !runner.running {
                 VStack(spacing: 12) {
                     Image(systemName: "terminal").font(.system(size: 36)).foregroundStyle(.primary)
                     Text("Ready for your next idea").font(.headline)
@@ -37,19 +35,10 @@ struct ConsolePane: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 GeometryReader { viewport in
-                    TerminalView(output: runner.output, images: runner.inlineImages, imageRevision: runner.imageRevision,
+                    TerminalView(output: runner.output,
                                  fontSize: fontSize, followRequest: followRequest)
                         .frame(width: viewport.size.width, height: viewport.size.height)
                 }
-            }
-            if !runner.widgets.isEmpty {
-                Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(runner.widgets) { WidgetView(w: $0, runner: runner) }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                }.frame(minHeight: 140, maxHeight: 300)
-                    .accessibilityIdentifier("consoleWidgets")
             }
             HStack {
                 if let action = goToError, let line = runner.errorLine {
@@ -58,41 +47,9 @@ struct ConsolePane: View {
                 Spacer()
 
             }.font(.caption).padding(.horizontal, 14).padding(.vertical, 10)
-            if !runner.terminalActive, let prompt = runner.prompt { inputBar(prompt) }
         }
         .background(Color(.systemBackground)).clipShape(RoundedRectangle(cornerRadius: 16))
         .padding(.horizontal, 10)
-        .onChange(of: runner.inputRequestID) { _ in prepareInput() }
-        .onChange(of: runner.prompt) { prompt in
-            if prompt != nil { prepareInput() } else { inputFocused = false }
-        }
-        .onAppear { if runner.prompt != nil { prepareInput() } }
-    }
-
-    private func inputBar(_ prompt: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(prompt.isEmpty ? "Your program is waiting for input" : prompt, systemImage: "keyboard")
-                .font(.subheadline).lineLimit(3)
-            HStack(spacing: 8) {
-                TextField("Type your answer…", text: $input)
-                    .textFieldStyle(.roundedBorder).font(.system(size: fontSize, design: .monospaced))
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .focused($inputFocused).submitLabel(.send).onSubmit(submit)
-                    .accessibilityIdentifier("consoleInput")
-                Button(action: submit) { Image(systemName: "arrow.up.circle.fill").font(.title).frame(width: 44, height: 44) }
-                    .accessibilityLabel("Send input")
-            }
-        }.padding(14).background(Color.primary.opacity(0.09))
-    }
-    private func prepareInput() {
-        guard !runner.terminalActive else { inputFocused = false; return }
-        input = ""; inputFocused = true; followRequest += 1
-    }
-    private func submit() {
-        guard runner.prompt != nil else { return }
-        let answer = input
-        input = ""
-        runner.submitInput(answer)
     }
 }
 
@@ -100,7 +57,6 @@ struct ScriptsPane: View {
     @ObservedObject var store: ScriptStore
     let openEditor: () -> Void
     let importFile: () -> Void
-    let openPackages: () -> Void
     @State private var search = ""
     @State private var deleting: SavedScript?
 
@@ -133,15 +89,7 @@ struct ScriptsPane: View {
                         .swipeActions { Button(role: .destructive) { deleting = script } label: { Label("Delete", systemImage: "trash") } }
                     }
                 } header: { Text("Your scripts") }
-                  footer: { Text("Saved automatically. Also available in Files → On My iPhone → PyPhone → Files.") }
-                Section { Button(action: openPackages) { Label("Python packages", systemImage: "shippingbox") } }
-                if let game = Starter.all.first(where: { $0.name == "pygame_game" }) {
-                    Section("Examples") {
-                        Button {
-                            if store.create(name: game.name, text: game.code) { openEditor() }
-                        } label: { Label(game.title, systemImage: game.symbol) }
-                    }
-                }
+                  footer: { Text("Saved automatically. Also available in Files → On My iPhone → cIphone → Files.") }
             }
             .listStyle(.insetGrouped).navigationTitle("Your workspace").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Find a script").onAppear { store.refreshList() }
@@ -152,7 +100,7 @@ struct ScriptsPane: View {
                     deleting = nil
                 }
                 Button("Cancel", role: .cancel) { deleting = nil }
-            } message: { Text("This removes the saved script from PyPhone and Files.") }
+            } message: { Text("This removes the saved script from cIphone and Files.") }
         }
     }
 }
@@ -171,58 +119,24 @@ struct SettingsPane: View {
                         Text("Dark").tag("dark"); Text("Light").tag("light"); Text("System").tag("system")
                     }
                     Stepper("Text size: \(Int(fontSize))", value: $fontSize, in: 11...24, step: 1)
-                    Text("print(\"Hello, PyPhone\")").font(.system(size: fontSize, design: .monospaced)).foregroundStyle(.primary)
+                    Text("puts(\"Hello, cIphone!\");").font(.system(size: fontSize, design: .monospaced)).foregroundStyle(.primary)
                     Toggle("Automatic indentation", isOn: $autoIndent)
                 }
-                Section("Python") {
+                Section("C runtime") {
                     Label(runner.status, systemImage: runner.ready ? "checkmark.circle" : "clock")
                         .font(.subheadline).textSelection(.enabled)
-                    Text("Install packages from the Code actions menu or Files → Python packages.")
+                    TextField("Standard input", text: $runner.standardInput, axis: .vertical)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Text("Programs read this input when they run.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
-                Section("PyPhone 2") {
-                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0")
-                    Text("Made for coding on your iPhone. Scripts autosave, input stays in the console, and Python UI appears in the console.")
+                Section("cIphone") {
+                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")
+                    Text("C files autosave and run locally on your iPhone.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-    }
-}
-
-struct PackagesPane: View {
-    @ObservedObject var runner: Runner
-    @Environment(\.dismiss) private var dismiss
-    let install: (String) -> Void
-    @State private var spec = ""
-    private var trimmed: String { spec.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var valid: Bool {
-        !trimmed.isEmpty && !trimmed.contains(where: { $0.isNewline })
-    }
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("package1 package2==version", text: $spec)
-                        .font(.system(.body, design: .monospaced)).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .submitLabel(.go).onSubmit { if valid && runner.ready && !runner.running { install(trimmed) } }
-                    Button { install(trimmed) } label: { Label("Install packages", systemImage: "arrow.down.circle") }
-                        .disabled(!valid || !runner.ready || runner.running)
-                } header: { Text("Install from PyPI") }
-                  footer: { Text("Compatible pure-Python dependencies install automatically. NumPy is already included; native packages need an app build.") }
-                Section("Installed packages") {
-                    if runner.packages.isEmpty { Text("No package list yet.").foregroundStyle(.secondary) }
-                    ForEach(runner.packages) { package in
-                        HStack {
-                            Text(package.name); Spacer()
-                            Text(package.version).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }.navigationTitle("Python packages").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-                .onAppear { runner.refreshPackages() }
         }
     }
 }
@@ -235,38 +149,30 @@ struct ShellPane: View {
     @State private var historyIndex = 0
     @State private var followRequest = 0
 
-    private var acceptingInput: Bool { runner.terminalActive && runner.prompt != nil }
-
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Text("Terminal").font(.headline)
                 Spacer()
                 Button("Clear") { runner.terminalOutput = "" }
-                if runner.running && runner.terminalActive {
-                    Button("Stop") { runner.stop() }
-                }
             }.padding(14)
             Divider()
             GeometryReader { viewport in
                 TerminalView(output: runner.terminalOutput, fontSize: fontSize, followRequest: followRequest)
                     .frame(width: viewport.size.width, height: viewport.size.height)
             }
-            if acceptingInput {
-                Text(runner.prompt ?? "").font(.caption).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
-            }
             HStack {
                 Button { recall(-1) } label: { Image(systemName: "arrow.up") }
-                    .disabled(acceptingInput || historyIndex == 0).accessibilityLabel("Previous command")
+                    .disabled(historyIndex == 0).accessibilityLabel("Previous command")
                 Button { recall(1) } label: { Image(systemName: "arrow.down") }
-                    .disabled(acceptingInput || historyIndex >= history.count).accessibilityLabel("Next command")
-                TextField(acceptingInput ? "Program input…" : "Enter command…", text: $command)
+                    .disabled(historyIndex >= history.count).accessibilityLabel("Next command")
+                TextField("Enter command…", text: $command)
                     .font(.system(size: fontSize, design: .monospaced))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .onSubmit(submit).submitLabel(.send)
                     .accessibilityIdentifier("terminalCommand")
                 Button("Send", action: submit)
-                    .disabled(!runner.ready || (runner.running && !acceptingInput))
+
             }.padding(14)
         }
         .background(Color(.systemBackground)).clipShape(RoundedRectangle(cornerRadius: 16))
@@ -279,17 +185,12 @@ struct ShellPane: View {
     }
 
     private func submit() {
-        guard runner.ready, !runner.running || acceptingInput else { return }
-        let text = command
-        if acceptingInput {
-            runner.submitInput(text)
-        } else {
-            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            history.append(text)
-            if history.count > 100 { history.removeFirst() }
-            historyIndex = history.count
-            runner.runTerminal(text)
-        }
+        let text = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        history.append(text)
+        if history.count > 100 { history.removeFirst() }
+        historyIndex = history.count
+        runner.runTerminal(text)
         command = ""
         followRequest += 1
     }
