@@ -37,12 +37,21 @@ self.onmessage = async ({ data }) => {
         const cpp = data.language === "cpp";
         const sourceName = cpp ? "main.cpp" : "main.c";
         api.memfs.addFile(sourceName, new TextEncoder().encode(data.source));
+        // Only attach the PCH when iostream is the first directive. Macros or
+        // other headers before it may affect how the standard headers compile.
+        const precompiled = cpp && data.assets["iostream.pch"] &&
+            /^\s*#\s*include[^\S\r\n]+<iostream>[^\S\r\n]*(?:\r?\n|$)/.test(data.source);
+        if (precompiled) {
+            api.memfs.addFile("iostream-pch.hpp", "#include <iostream>\n");
+            api.memfs.addFile("iostream.pch", data.assets["iostream.pch"]);
+        }
         updateStage("Loading compiler");
         const clang = await api.getModule("clang");
-        updateStage("Compiling source");
+        updateStage(precompiled ? "Compiling with precompiled iostream" : "Compiling source");
         await api.run(clang, "clang", "-cc1",
             "-triple", "wasm32-unknown-wasi", ...api.clangCommonArgs,
-            cpp ? "-std=c++17" : "-std=c17", "-x", cpp ? "c++" : "c", "-emit-obj", "-O0", "-o", "main.o", sourceName);
+            cpp ? "-std=c++17" : "-std=c17", "-x", cpp ? "c++" : "c", "-emit-obj", "-O0",
+            ...(precompiled ? ["-include-pch", "iostream.pch"] : []), "-o", "main.o", sourceName);
         updateStage("Loading linker");
         const lld = await api.getModule("lld");
         updateStage("Linking program");

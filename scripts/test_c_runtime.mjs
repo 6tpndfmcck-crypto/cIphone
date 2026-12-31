@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-const assets = Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar"].map(name => [
+const assets = Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar", "iostream.pch"].map(name => [
     name, new Uint8Array(readFileSync(".c-toolchain/" + name)).buffer
 ]));
 let events;
@@ -73,6 +73,7 @@ int main() {
 `, "", "cpp");
 assert.equal(cppResult.last.type, "done", JSON.stringify(cppResult));
 assert.equal(cppResult.output, "Hello from C++! 1 2 3\n");
+assert.ok(cppResult.stages.includes("Compiling with precompiled iostream"));
 
 const cppInput = await execute("#include <iostream>\nint main() { int value; std::cin >> value; std::cout << value * 2; }", "21\n", "cpp");
 assert.equal(cppInput.last.type, "done");
@@ -93,3 +94,8 @@ assert.deepEqual(starterResult.stages, [
     "Linking program", "Loading program", "Running program"
 ]);
 console.log("C++ starter and stage messages passed.");
+
+const cppWithMacro = await execute("#define LOCAL_OPTION 1\n#include <iostream>\nint main() { std::cout << LOCAL_OPTION; }", "", "cpp");
+assert.equal(cppWithMacro.last.type, "done");
+assert.equal(cppWithMacro.output, "1");
+assert.ok(cppWithMacro.stages.includes("Compiling source"));

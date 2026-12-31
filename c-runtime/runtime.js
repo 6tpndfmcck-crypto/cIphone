@@ -26,6 +26,7 @@ function runC(source, stdin, run, language) {
         };
         const assets = {};
         for (const [name, encoded] of Object.entries(toolchain)) {
+            if (name === "iostream.pch" && language !== "cpp") continue;
             if (typeof Uint8Array.fromBase64 === "function") {
                 assets[name] = Uint8Array.fromBase64(encoded).buffer;
             } else {

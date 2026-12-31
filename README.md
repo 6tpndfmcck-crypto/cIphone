@@ -27,7 +27,7 @@ int main(void) {
 
 For programs using `scanf` or `fgets`, enter the input under **Settings → C runtime → Standard input** before running. Input is supplied as a fixed buffer, then reads return EOF.
 
-For console I/O on an iPhone, use `printf` and `scanf` for now. `<iostream>` passed host tests but has stalled in real-device testing.
+The test build precompiles `<iostream>` when it is the first include to reduce compile work on iPhone. This has passed host tests. Until the device test passes, use `printf` and `scanf` if compilation stalls.
 
 The current build compiles one source file at a time and includes the C and C++ standard libraries. Programs use an in-memory filesystem. C++ exceptions, multiple source files, external libraries, native iOS API calls, and live interactive input are outside this alpha’s scope.
 
@@ -37,6 +37,6 @@ The Terminal tab has a compact command bar with history and a menu for copying o
 
 ## Build
 
-On macOS with Xcode and XcodeGen, run `bash scripts/prepare_c_runtime.sh`, then `xcodegen generate`. Open `cIphone.xcodeproj` to run on the simulator or sign for a device. GitHub Actions builds an unsigned iPhone IPA and uploads it as an artifact.
+On macOS with Xcode, XcodeGen, and Node.js, run `bash scripts/prepare_c_runtime.sh`, then `xcodegen generate`. Open `cIphone.xcodeproj` to run on the simulator or sign for a device. GitHub Actions builds an unsigned iPhone IPA and uploads it as an artifact.
 
 The build bundles the pinned [wasm-clang](https://github.com/binji/wasm-clang) toolchain and its upstream license notices. cIphone’s original code and the inherited PyPhone code are distributed under the [MIT License](LICENSE).

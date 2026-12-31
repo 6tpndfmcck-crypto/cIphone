@@ -22,6 +22,7 @@ cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  LICENSE
 ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47  LICENSE.llvm
 CHECKSUMS
 )
+node scripts/prepare_iostream_pch.mjs "$cache"
 python3 - "$cache" <<'PY'
 import base64
 import json
@@ -33,7 +34,7 @@ source = Path(sys.argv[1])
 runtime = Path("c-runtime")
 with (runtime / "toolchain.js").open("w", encoding="utf-8") as out:
     out.write("const toolchain = {\n")
-    for name in ("clang", "lld", "memfs", "sysroot.tar"):
+    for name in ("clang", "lld", "memfs", "sysroot.tar", "iostream.pch"):
         encoded = base64.b64encode((source / name).read_bytes()).decode("ascii")
         out.write(f"  {json.dumps(name)}: {json.dumps(encoded)},\n")
     out.write("};\n")
