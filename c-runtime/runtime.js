@@ -8,7 +8,7 @@ function stopC() {
     if (worker) worker.terminate();
     worker = null;
 }
-function runC(source, stdin, run) {
+function runC(source, stdin, run, language) {
     stopC();
     const url = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     try {
@@ -35,7 +35,7 @@ function runC(source, stdin, run) {
                 assets[name] = bytes.buffer;
             }
         }
-        current.postMessage({ source, stdin, assets }, Object.values(assets));
+        current.postMessage({ source, stdin, assets, language }, Object.values(assets));
     } finally {
         URL.revokeObjectURL(url);
     }

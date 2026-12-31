@@ -10,9 +10,9 @@ globalThis.self = { postMessage: event => events.push(event) };
 runInThisContext(readFileSync(".c-toolchain/shared.js", "utf8") + "\n" +
                  readFileSync("c-runtime/worker.js", "utf8"));
 
-async function execute(source, stdin = "") {
+async function execute(source, stdin = "", language = "c") {
     events = [];
-    await self.onmessage({ data: { assets, source, stdin } });
+    await self.onmessage({ data: { assets, source, stdin, language } });
     return {
         last: events.at(-1),
         output: events.filter(event => event.type === "output").map(event => event.text).join("")
@@ -45,7 +45,7 @@ int main(void) {
 }
 `, "9\n");
 assert.equal(result.last.type, "done", JSON.stringify(result));
-assert.match(result.output, /total=18/);
+assert.equal(result.output, "total=18\n");
 
 const invalid = await execute("int main(void) { return missing; }");
 assert.equal(invalid.last.type, "failed");
@@ -59,3 +59,25 @@ const nonzero = await execute("int main(void) { return 7; }");
 assert.equal(nonzero.last.type, "failed");
 assert.match(nonzero.last.text, /7/);
 console.log("C17 compilation, stdin, stdout, diagnostics and exit status passed.");
+
+const cppResult = await execute(`
+#include <iostream>
+#include <vector>
+int main() {
+    const std::vector<int> numbers{1, 2, 3};
+    std::cout << "Hello from C++!";
+    for (int number : numbers) std::cout << ' ' << number;
+    std::cout << '\\n';
+}
+`, "", "cpp");
+assert.equal(cppResult.last.type, "done", JSON.stringify(cppResult));
+assert.equal(cppResult.output, "Hello from C++! 1 2 3\n");
+
+const cppInput = await execute("#include <iostream>\nint main() { int value; std::cin >> value; std::cout << value * 2; }", "21\n", "cpp");
+assert.equal(cppInput.last.type, "done");
+assert.equal(cppInput.output, "42");
+
+const invalidCpp = await execute("int main() { return missing; }", "", "cpp");
+assert.equal(invalidCpp.last.type, "failed");
+assert.match(invalidCpp.output, /main\.cpp:1:/);
+console.log("C++17 compilation, standard library, input and diagnostics passed.");

@@ -32,7 +32,7 @@ final class ScriptStore: ObservableObject {
                 let safeName = Self.filename(draftName)
                 let disk = try? String(contentsOf: url(safeName), encoding: .utf8)
                 if disk != draft {
-                    let recovered = uniqueName((safeName as NSString).deletingPathExtension + " recovered")
+                    let recovered = uniqueName(Self.withSuffix(" recovered", name: safeName))
                     try write(draft, to: recovered)
                     preferred = recovered
                 } else {
@@ -40,9 +40,17 @@ final class ScriptStore: ObservableObject {
                 }
                 clearDraft()
             }
+            if !defaults.bool(forKey: "ciphone.cppStarterInstalled") {
+                let starters = [("hello.c", Starter.welcome), ("hello.cpp", Starter.welcomeCpp)]
+                for (file, example) in starters where !FileManager.default.fileExists(atPath: url(file).path) {
+                    try write(example, to: file)
+                }
+                defaults.set(true, forKey: "ciphone.cppStarterInstalled")
+                if preferred == nil { preferred = "hello.c" }
+            }
             refreshList()
             if scripts.isEmpty {
-                let first = uniqueName("hello")
+                let first = uniqueName("hello.c")
                 try write(Starter.welcome, to: first)
                 preferred = first
                 refreshList()
@@ -59,15 +67,23 @@ final class ScriptStore: ObservableObject {
 
     deinit { saveTask?.cancel() }
 
-    static func filename(_ raw: String) -> String {
+    static func filename(_ raw: String, defaultLanguage: SourceLanguage = .c) -> String {
         var stem = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if stem.lowercased().hasSuffix(".c") { stem = String(stem.dropLast(2)) }
+        let explicit = SourceLanguage(filename: stem)
+        if explicit != nil { stem = (stem as NSString).deletingPathExtension }
+        let language = explicit ?? defaultLanguage
         stem = String(stem.unicodeScalars.map { scalar -> Character in
             if CharacterSet.controlCharacters.contains(scalar) || "/\\:".unicodeScalars.contains(scalar) { return "_" }
             return Character(String(scalar))
         })
         stem = String(stem.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).prefix(80))
-        return (stem.isEmpty ? "untitled" : stem) + ".c"
+        return (stem.isEmpty ? "untitled" : stem) + "." + language.rawValue
+    }
+
+    private static func withSuffix(_ suffix: String, name: String) -> String {
+        let file = name as NSString
+        let stem = String(file.deletingPathExtension.prefix(80 - suffix.count))
+        return stem + suffix + "." + file.pathExtension
     }
 
     private func url(_ name: String) -> URL { directory.appendingPathComponent(Self.filename(name)) }
@@ -77,7 +93,7 @@ final class ScriptStore: ObservableObject {
         var candidate = base
         var number = 2
         while FileManager.default.fileExists(atPath: url(candidate).path) {
-            candidate = String((base as NSString).deletingPathExtension.prefix(65)) + " \(number).c"
+            candidate = Self.withSuffix(" \(number)", name: base)
             number += 1
         }
         return candidate
@@ -122,7 +138,7 @@ final class ScriptStore: ObservableObject {
             let disk = try? String(contentsOf: url(name), encoding: .utf8)
             var destination = name
             if let disk = disk, disk != loadedText && disk != code {
-                destination = uniqueName((name as NSString).deletingPathExtension + " recovered")
+                destination = uniqueName(Self.withSuffix(" recovered", name: name))
             }
             try write(code, to: destination)
             name = destination
@@ -144,7 +160,7 @@ final class ScriptStore: ObservableObject {
                 includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey],
                 options: [.skipsHiddenFiles])
             scripts = files.compactMap { file in
-                guard file.pathExtension.lowercased() == "c",
+                guard SourceLanguage(filename: file.lastPathComponent) != nil,
                       Self.filename(file.lastPathComponent) == file.lastPathComponent,
                       let info = try? file.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey]),
                       info.isRegularFile == true, info.isSymbolicLink != true else { return nil }
@@ -188,11 +204,11 @@ final class ScriptStore: ObservableObject {
         }
     }
 
-    func duplicate() { _ = create(name: (name as NSString).deletingPathExtension + " copy", text: code) }
+    func duplicate() { _ = create(name: Self.withSuffix(" copy", name: name), text: code) }
 
     func rename(_ raw: String) {
         guard save() else { return }
-        let destination = Self.filename(raw)
+        let destination = Self.filename(raw, defaultLanguage: SourceLanguage(filename: name) ?? .c)
         guard destination != name else { return }
         guard !FileManager.default.fileExists(atPath: url(destination).path) else {
             error = "A script with that name already exists. Choose another name."

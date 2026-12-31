@@ -30,7 +30,7 @@ jobs:
           path: .c-toolchain
           key: ciphone-clang-${{ hashFiles('scripts/prepare_c_runtime.sh') }}
 
-      - name: Prepare and test the C runtime
+      - name: Prepare and test the C and C++ runtime
         run: |
           bash scripts/prepare_c_runtime.sh
           node scripts/test_c_runtime.mjs
@@ -60,6 +60,7 @@ jobs:
           done
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
           test "$bundle_id" = "co.angelintheskies.ciphone"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "1.0.0"
           icon_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles:0' "$app/Info.plist")"
           compgen -G "$app/$icon_name*.png" > /dev/null
           test ! -e "$app/Frameworks/Python.framework"

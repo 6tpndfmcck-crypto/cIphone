@@ -63,7 +63,10 @@ struct ScriptsPane: View {
             List {
                 Section {
                     HStack {
-                        Button { if store.create() { openEditor() } } label: { Label("New script", systemImage: "plus") }
+                        Menu {
+                            Button("C file (.c)") { if store.create(name: "untitled.c") { openEditor() } }
+                            Button("C++ file (.cpp)") { if store.create(name: "untitled.cpp") { openEditor() } }
+                        } label: { Label("New source file", systemImage: "plus") }
                         Spacer()
                         Button(action: importFile) { Label("Import", systemImage: "square.and.arrow.down") }
                     }.buttonStyle(.borderless).padding(.vertical, 4)
@@ -120,7 +123,7 @@ struct SettingsPane: View {
                     Text("puts(\"Hello, cIphone!\");").font(.system(size: fontSize, design: .monospaced)).foregroundStyle(.primary)
                     Toggle("Automatic indentation", isOn: $autoIndent)
                 }
-                Section("C runtime") {
+                Section("C and C++ runtime") {
                     Label(runner.status, systemImage: runner.ready ? "checkmark.circle" : "clock")
                         .font(.subheadline).textSelection(.enabled)
                     TextField("Standard input", text: $runner.standardInput, axis: .vertical)

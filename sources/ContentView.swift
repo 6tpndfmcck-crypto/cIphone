@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import UIKit
 
 struct CFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.cSource, .plainText] }
+    static var readableContentTypes: [UTType] { [.cSource, .cPlusPlusSource, .plainText] }
     var text: String
     init(text: String) { self.text = text }
     init(configuration: ReadConfiguration) throws {
@@ -55,8 +55,8 @@ struct ContentView: View {
         .background(Color(.systemGroupedBackground)).tint(.primary)
         .preferredColorScheme(appearance == "system" ? nil : (appearance == "light" ? .light : .dark))
         .sheet(isPresented: $showSettings) { SettingsPane(runner: runner) }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.cSource, .plainText, .text], onCompletion: handleImport)
-        .fileExporter(isPresented: $showExporter, document: CFile(text: scripts.code), contentType: .cSource,
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.cSource, .cPlusPlusSource, .plainText, .text], onCompletion: handleImport)
+        .fileExporter(isPresented: $showExporter, document: CFile(text: scripts.code), contentType: (SourceLanguage(filename: scripts.name) ?? .c).contentType,
                       defaultFilename: (scripts.name as NSString).deletingPathExtension) { result in
             if case .failure(let error) = result { scripts.error = "Couldn't export: " + error.localizedDescription }
         }
@@ -109,11 +109,14 @@ struct ContentView: View {
                 Button { findRequest += 1 } label: { Image(systemName: "magnifyingglass").frame(width: 36, height: 40) }
                     .accessibilityLabel("Find and replace")
                 Menu {
-                    Button { if scripts.create() { tab = .code } } label: { Label("New script", systemImage: "doc.badge.plus") }
+                    Menu {
+                        Button("C file (.c)") { if scripts.create(name: "untitled.c") { tab = .code } }
+                        Button("C++ file (.cpp)") { if scripts.create(name: "untitled.cpp") { tab = .code } }
+                    } label: { Label("New source file", systemImage: "doc.badge.plus") }
                     Button { showImporter = true } label: { Label("Import from Files", systemImage: "square.and.arrow.down") }
                     Button { renameText = scripts.name; showRename = true } label: { Label("Rename", systemImage: "pencil") }
                     Button { scripts.duplicate() } label: { Label("Duplicate", systemImage: "doc.on.doc") }
-                    Button { scripts.save(); showExporter = true } label: { Label("Export .c file", systemImage: "square.and.arrow.up") }
+                    Button { scripts.save(); showExporter = true } label: { Label("Export source file", systemImage: "square.and.arrow.up") }
                 } label: { Image(systemName: "ellipsis.circle").frame(width: 36, height: 40) }
                 .accessibilityLabel("Script actions")
             }.padding(.leading, 14).padding(.trailing, 6)
@@ -126,7 +129,7 @@ struct ContentView: View {
             }
             Divider()
             HStack {
-                Text("C17")
+                Text((SourceLanguage(filename: scripts.name) ?? .c).label)
                 Spacer()
                 Text("\(scripts.code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }) lines")
             }.font(.caption2.monospaced()).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.vertical, 7)

@@ -74,7 +74,8 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         }
         timeout = limit
         DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: limit)
-        webView.callAsyncJavaScript("runC(source, stdin, run)", arguments: ["source": source, "stdin": standardInput, "run": current],
+        webView.callAsyncJavaScript("runC(source, stdin, run, language)", arguments: ["source": source, "stdin": standardInput, "run": current,
+                                     "language": (SourceLanguage(filename: name) ?? .c).rawValue],
                                     in: nil, in: .page) { [weak self] result in
             guard let self, self.running, self.generation == current else { return }
             if case .failure(let error) = result {
@@ -104,7 +105,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
     fileprivate func receive(_ kind: String, text: String, run: Int?) {
         if kind == "ready" {
             ready = true
-            status = "C17 compiler ready"
+            status = "C17 / C++17 compiler ready"
             return
         }
         guard running, run == generation else { return }
@@ -113,7 +114,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         case "done": finish(failed: false)
         case "failed":
             let plain = output.replacingOccurrences(of: "\u{001B}\\[[0-9;]*m", with: "", options: .regularExpression)
-            if let match = plain.range(of: #"main\.c:\d+:\d+: (?:fatal )?error:"#, options: .regularExpression) {
+            if let match = plain.range(of: #"main\.(?:cpp|c):\d+:\d+: (?:fatal )?error:"#, options: .regularExpression) {
                 errorLine = plain[match].split(separator: ":").dropFirst().first.flatMap { Int($0) }
             }
             output += "\n" + text + "\n"

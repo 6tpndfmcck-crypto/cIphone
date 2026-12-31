@@ -25,20 +25,22 @@ self.onmessage = async ({ data }) => {
             compileStreaming: (name) => WebAssembly.compile(data.assets[name]),
             hostWrite: write
         });
-        // The upstream browser demo defaults to C++. Select C explicitly.
+        // Suppress the upstream demo’s status lines. Keep program and compiler output.
+        api.hostWrite = () => {};
         api.hostLog = () => {};
         api.hostLogAsync = (_, promise) => promise;
         await api.ready;
-        const sourceName = "main.c";
+        const cpp = data.language === "cpp";
+        const sourceName = cpp ? "main.cpp" : "main.c";
         api.memfs.addFile(sourceName, new TextEncoder().encode(data.source));
         stage = "Compilation";
         await api.run(await api.getModule("clang"), "clang", "-cc1",
             "-triple", "wasm32-unknown-wasi", ...api.clangCommonArgs,
-            "-std=c17", "-x", "c", "-emit-obj", "-O0", "-o", "main.o", sourceName);
+            cpp ? "-std=c++17" : "-std=c17", "-x", cpp ? "c++" : "c", "-emit-obj", "-O0", "-o", "main.o", sourceName);
         stage = "Linking";
         await api.run(await api.getModule("lld"), "wasm-ld", "--no-threads",
             "-z", "stack-size=1048576", "--max-memory=67108864", "-Llib/wasm32-wasi",
-            "lib/wasm32-wasi/crt1.o", "main.o", "-lc", "-o", "main.wasm");
+            "lib/wasm32-wasi/crt1.o", "main.o", ...(cpp ? ["-lc++", "-lc++abi"] : []), "-lc", "-o", "main.wasm");
         stage = "Program";
         api.memfs.setStdinStr(data.stdin);
         await api.run(await WebAssembly.compile(api.memfs.getFileContents("main.wasm")), "main");
