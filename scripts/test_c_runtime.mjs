@@ -15,6 +15,7 @@ async function execute(source, stdin = "", language = "c") {
     await self.onmessage({ data: { assets, source, stdin, language } });
     return {
         last: events.at(-1),
+        stages: events.filter(event => event.type === "stage").map(event => event.text),
         output: events.filter(event => event.type === "output").map(event => event.text).join("")
     };
 }
@@ -81,3 +82,14 @@ const invalidCpp = await execute("int main() { return missing; }", "", "cpp");
 assert.equal(invalidCpp.last.type, "failed");
 assert.match(invalidCpp.output, /main\.cpp:1:/);
 console.log("C++17 compilation, standard library, input and diagnostics passed.");
+
+const starterSwift = readFileSync("sources/Examples.swift", "utf8");
+const starter = starterSwift.split('static let welcomeCpp = """')[1].split('"""')[0].replaceAll("\\\\n", "\\n");
+const starterResult = await execute(starter, "", "cpp");
+assert.equal(starterResult.last.type, "done", JSON.stringify(starterResult));
+assert.equal(starterResult.output, "Hello from C++! 1 2 3\n");
+assert.deepEqual(starterResult.stages, [
+    "Loading compiler", "Compiling source", "Loading linker",
+    "Linking program", "Loading program", "Running program"
+]);
+console.log("C++ starter and stage messages passed.");

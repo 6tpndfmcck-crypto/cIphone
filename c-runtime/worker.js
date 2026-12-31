@@ -18,7 +18,11 @@ function write(text) {
 }
 
 self.onmessage = async ({ data }) => {
-    let stage = "Compiler setup";
+    let stage = "Preparing toolchain";
+    function updateStage(text) {
+        stage = text;
+        self.postMessage({ type: "stage", text });
+    }
     try {
         const api = new API({
             readBuffer: async (name) => data.assets[name],
@@ -33,17 +37,23 @@ self.onmessage = async ({ data }) => {
         const cpp = data.language === "cpp";
         const sourceName = cpp ? "main.cpp" : "main.c";
         api.memfs.addFile(sourceName, new TextEncoder().encode(data.source));
-        stage = "Compilation";
-        await api.run(await api.getModule("clang"), "clang", "-cc1",
+        updateStage("Loading compiler");
+        const clang = await api.getModule("clang");
+        updateStage("Compiling source");
+        await api.run(clang, "clang", "-cc1",
             "-triple", "wasm32-unknown-wasi", ...api.clangCommonArgs,
             cpp ? "-std=c++17" : "-std=c17", "-x", cpp ? "c++" : "c", "-emit-obj", "-O0", "-o", "main.o", sourceName);
-        stage = "Linking";
-        await api.run(await api.getModule("lld"), "wasm-ld", "--no-threads",
+        updateStage("Loading linker");
+        const lld = await api.getModule("lld");
+        updateStage("Linking program");
+        await api.run(lld, "wasm-ld", "--no-threads",
             "-z", "stack-size=1048576", "--max-memory=67108864", "-Llib/wasm32-wasi",
             "lib/wasm32-wasi/crt1.o", "main.o", ...(cpp ? ["-lc++", "-lc++abi"] : []), "-lc", "-o", "main.wasm");
-        stage = "Program";
+        updateStage("Loading program");
+        const program = await WebAssembly.compile(api.memfs.getFileContents("main.wasm"));
         api.memfs.setStdinStr(data.stdin);
-        await api.run(await WebAssembly.compile(api.memfs.getFileContents("main.wasm")), "main");
+        updateStage("Running program");
+        await api.run(program, "main");
         flush();
         self.postMessage({ type: "done" });
     } catch (error) {

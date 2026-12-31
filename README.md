@@ -14,7 +14,7 @@ The `1.0.0` test build adds C++17. Find `hello.c` and `hello.cpp` in the Files t
 
 ## Run a C or C++ program
 
-Open `hello.c` or `hello.cpp` and tap **Run**. Clang compiles `.c` files as C17 and `.cpp` files as C++17. WebKit executes the compiled WebAssembly locally. The compiler and standard library ship with the app, so it can compile offline. Compiler errors and program output appear in Console. Tap **Stop** to end a running program.
+Open `hello.c` or `hello.cpp` and tap **Run**. Clang compiles `.c` files as C17 and `.cpp` files as C++17. WebKit executes the compiled WebAssembly locally. The compiler and standard library ship with the app, so it can compile offline. Compiler errors and program output appear in Console. The status shows which stage is active. Tap **Stop** to end a run and see its last stage.
 
 ```c
 #include <stdio.h>
@@ -26,6 +26,8 @@ int main(void) {
 ```
 
 For programs using `scanf` or `fgets`, enter the input under **Settings → C runtime → Standard input** before running. Input is supplied as a fixed buffer, then reads return EOF.
+
+For console I/O on an iPhone, use `printf` and `scanf` for now. `<iostream>` passed host tests but has stalled in real-device testing.
 
 The current build compiles one source file at a time and includes the C and C++ standard libraries. Programs use an in-memory filesystem. C++ exceptions, multiple source files, external libraries, native iOS API calls, and live interactive input are outside this alpha’s scope.
 

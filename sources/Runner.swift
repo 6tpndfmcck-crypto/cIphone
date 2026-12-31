@@ -16,6 +16,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
     @Published private(set) var ready = false
     @Published private(set) var status = "Loading C compiler…"
     @Published private(set) var running = false
+    @Published private var stage = ""
     @Published private(set) var output = ""
     @Published private(set) var errorLine: Int?
     @Published private(set) var lastDuration: TimeInterval?
@@ -26,7 +27,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
 
     var executionStatus: String {
         if !ready { return status }
-        if running { return "Running…" }
+        if running { return stage + "…" }
         if failed { return "Check the console" }
         return lastDuration == nil ? "Ready to code" : "Finished"
     }
@@ -65,12 +66,14 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         errorLine = nil
         lastDuration = nil
         failed = false
+        stage = "Preparing toolchain"
         running = true
         startedAt = Date()
         generation += 1
         let current = generation
         let limit = DispatchWorkItem { [weak self] in
-            self?.endWorker(message: "Stopped after 60 seconds.", failed: true)
+            guard let self, self.running, self.generation == current else { return }
+            self.endWorker(message: "Timed out after 60 seconds. Last stage: \(self.stage).", failed: true)
         }
         timeout = limit
         DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: limit)
@@ -85,7 +88,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     func stop() {
-        if running { endWorker(message: "Stopped.", failed: false) }
+        if running { endWorker(message: "Stopped. Last stage: \(stage).", failed: false) }
     }
 
     private func endWorker(message: String, failed: Bool) {
@@ -110,6 +113,7 @@ final class Runner: NSObject, ObservableObject, WKNavigationDelegate {
         }
         guard running, run == generation else { return }
         switch kind {
+        case "stage": stage = text
         case "output": output += text
         case "done": finish(failed: false)
         case "failed":

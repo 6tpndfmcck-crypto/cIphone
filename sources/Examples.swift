@@ -9,16 +9,16 @@ enum Starter {
     """
 
     static let welcomeCpp = """
-    #include <iostream>
+    #include <cstdio>
     #include <vector>
 
     int main() {
         const std::vector<int> numbers{1, 2, 3};
-        std::cout << "Hello from C++!";
+        std::printf("Hello from C++!");
         for (int number : numbers) {
-            std::cout << ' ' << number;
+            std::printf(" %d", number);
         }
-        std::cout << '\\n';
+        std::putchar('\\n');
         return 0;
     }
     """
