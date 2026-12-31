@@ -1,0 +1,47 @@
+name: Publish cIphone v0.1.0-beta.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-beta-0.yml'
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'Publish cIphone v0.1.0-beta.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cIphone
+          run-id: 52903862009
+          github-token: ${{ github.token }}
+      - name: Verify and publish the IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import plistlib
+          from zipfile import ZipFile
+          with ZipFile("cIphone.ipa") as ipa:
+              assert ipa.testzip() is None
+              info = plistlib.loads(ipa.read("Payload/cIphone.app/Info.plist"))
+              assert info["CFBundleShortVersionString"] == "0.1.0", info
+          PY
+          sha256sum cIphone.ipa > cIphone_SHA256.txt
+          cat > release-notes.md <<'NOTES'
+          first cIphone beta :D
+
+          open a .c file and hit run. clang compiles it on your phone and the output shows up in the console. it works offline too
+
+          one c file at a time for now. set stdin in settings if your program needs input. c++ comes later
+
+          the ipa is unsigned and hasn't been tested on a physical iphone yet
+          NOTES
+          gh release create v0.1.0-beta.0 cIphone.ipa cIphone_SHA256.txt \
+            --repo "$GITHUB_REPOSITORY" --target 6a7c2f198df93498370f2c8b47904cc8d570027a \
+            --prerelease --title "cIphone v0.1.0-beta.0" --notes-file release-notes.md

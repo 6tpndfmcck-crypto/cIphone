@@ -2,6 +2,10 @@
 
 A local C workspace for iPhone, based on PyPhone’s editor, console, and file browser.
 
+## Download
+
+Get the unsigned IPA from [cIphone v0.1.0-beta.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.1.0-beta.0).
+
 ## Run a C program
 
 Open the app, edit `hello.c`, and tap **Run**. Clang compiles the file as C17 to WebAssembly and WebKit executes it locally. The compiler and standard library ship with the app, so it can compile offline. Compiler errors and program output appear in Console. Tap **Stop** to end a running program.
