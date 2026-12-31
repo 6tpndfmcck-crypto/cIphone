@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   publish-beta:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release cIphone v0.2-beta.1'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release cIphone v0.3-beta.0'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -94,16 +94,16 @@ jobs:
           with ZipFile("cIphone.ipa") as ipa:
               assert ipa.testzip() is None
               info = plistlib.loads(ipa.read("Payload/cIphone.app/Info.plist"))
-              assert info["CFBundleShortVersionString"] == "0.2.1", info
+              assert info["CFBundleShortVersionString"] == "0.3.0", info
           PY
           sha256sum cIphone.ipa > cIphone_SHA256.txt
           cat > release-notes.md <<'NOTES'
-          finally gave cIphone its own bundle id :D
+          the white placeholder is gone :D
 
-          this one shows 0.2.1 on your phone. copy your c files out of the old beta before removing it, since ios can install this one separately
+          ciphone has its own icon now. dark tile, blue swirls, big C/C++ in the middle. the app version shows 0.3.0
 
           have fun with the ipa
           NOTES
-          gh release create v0.2-beta.1 cIphone.ipa cIphone_SHA256.txt \
+          gh release create v0.3-beta.0 cIphone.ipa cIphone_SHA256.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "cIphone v0.2-beta.1" --notes-file release-notes.md
+            --prerelease --title "cIphone v0.3-beta.0" --notes-file release-notes.md

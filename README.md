@@ -6,9 +6,9 @@ A local C workspace for iPhone, based on PyPhone’s editor, console, and file b
 
 ## Download
 
-Get the unsigned IPA from [cIphone v0.2-beta.1](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.2-beta.1).
+Get the unsigned IPA from [cIphone v0.3-beta.0](https://github.com/6tpndfmcck-crypto/cIphone/releases/tag/v0.3-beta.0).
 
-This beta reports version `0.2.1` on the phone and uses the bundle ID `co.angelintheskies.ciphone`. If you installed an earlier beta with `com.example.ciphone`, copy your `.c` files from its Files folder before removing it, then import them into the new app.
+This beta reports version `0.3.0` on the phone and uses the bundle ID `co.angelintheskies.ciphone`. If you installed an earlier beta with `com.example.ciphone`, copy your `.c` files from its Files folder before removing it, then import them into the new app.
 
 ## Run a C program
 
