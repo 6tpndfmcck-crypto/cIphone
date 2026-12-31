@@ -39,6 +39,8 @@ In **Files → Examples**, open **Touch graphics demo** and tap **Run**. Drag on
 
 Include `<ciphone_graphics.h>` from either C or C++. Use `graphics_open(width, height)` to open the window, and `graphics_rect`, `graphics_circle`, and `graphics_text` to draw. The [demo source](c-runtime/graphics-demo.c) shows how to request animation frames and receive touch coordinates. For C++ callbacks, use `extern "C"`. This API provides one 2D canvas per run.
 
+C and C++ programs can read the wall clock and monotonic time, including through `time()` and `clock_gettime()`. CPU-time clocks and sleep are outside the current runtime support.
+
 ## Terminal
 
 The Terminal tab has a compact command bar with history and a menu for copying or clearing the output. Type `help` for the available built-in commands. Use **Run** in the editor to compile C or C++.

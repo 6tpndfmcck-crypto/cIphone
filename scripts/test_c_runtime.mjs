@@ -17,10 +17,9 @@ assert.deepEqual(new Uint8Array(assets["ciphone_graphics.h"]),
 
 let events;
 globalThis.self = { postMessage: event => events.push(event) };
-const worker = bundle
-    ? runInThisContext(readFileSync(bundle + "/worker-source.js", "utf8") + "\nworkerSource")
-    : [".c-toolchain/shared.js", "c-runtime/graphics-worker.js", "c-runtime/worker.js"]
-        .map(path => readFileSync(path, "utf8")).join("\n");
+const worker = runInThisContext(
+    readFileSync(runtime + "/worker-source.js", "utf8") + "\nworkerSource"
+);
 runInThisContext(worker);
 
 async function execute(source, stdin = "", language = "c") {
@@ -136,3 +135,26 @@ assert.equal(staticCpp.last.type, "done", JSON.stringify(staticCpp));
 assert.ok(events.some(event => event.type === "graphics" &&
     event.commands.some(command => command[0] === "fillRect")));
 console.log("C++ graphics drawing passed.");
+
+const clockResult = await execute(`
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <time.h>
+
+int main(void) {
+    struct timespec now, start, end;
+    time_t current = time(NULL);
+    if (current <= 0 || clock_gettime(CLOCK_REALTIME, &now)) return 1;
+    if (now.tv_sec < current || now.tv_sec > current + 5) return 2;
+    if (now.tv_nsec < 0 || now.tv_nsec >= 1000000000L) return 3;
+    if (clock_gettime(CLOCK_MONOTONIC, &start) ||
+        clock_gettime(CLOCK_MONOTONIC, &end)) return 4;
+    if (end.tv_sec < start.tv_sec ||
+        (end.tv_sec == start.tv_sec && end.tv_nsec < start.tv_nsec)) return 5;
+    puts("clock OK");
+    return 0;
+}
+`);
+assert.equal(clockResult.last.type, "done", JSON.stringify(clockResult));
+assert.equal(clockResult.output, "clock OK\n");
+console.log("WASI realtime and monotonic clocks passed.");

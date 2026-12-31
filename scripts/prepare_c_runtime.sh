@@ -40,9 +40,14 @@ with (runtime / "toolchain.js").open("w", encoding="utf-8") as out:
     out.write("  \"ciphone_graphics.h\": " + json.dumps(base64.b64encode((runtime / "ciphone_graphics.h").read_bytes()).decode("ascii")) + ",\n")
     out.write("};\n")
 with (runtime / "worker-source.js").open("w", encoding="utf-8") as out:
-    worker = "\n".join(path.read_text() for path in (
-        source / "shared.js", runtime / "graphics-worker.js", runtime / "worker.js"
-    ))
+    upstream = (source / "shared.js").read_text()
+    clock_stub = "throw new NotImplemented('wasi_unstable', 'clock_time_get');"
+    if upstream.count(clock_stub) != 1:
+        raise SystemExit("The wasm-clang clock stub changed. Check the WASI adapter.")
+    upstream = upstream.replace(clock_stub, "return wasiClockTimeGet(this.mem, clock_id, time_out);")
+    worker = "\n".join([upstream] + [(runtime / name).read_text() for name in (
+        "wasi-clock.js", "graphics-worker.js", "worker.js"
+    )])
     out.write("const workerSource = " + json.dumps(worker) + ";\n")
 for name in ("LICENSE", "LICENSE.llvm"):
     shutil.copyfile(source / name, runtime / ("wasm-clang-" + name))

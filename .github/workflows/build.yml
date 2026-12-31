@@ -67,10 +67,10 @@ jobs:
           node scripts/test_c_runtime.mjs "$app/c-runtime"
           mkdir Payload
           cp -R "$app" Payload/
-          zip -qry cIphone-1.0.1-graphics-test.ipa Payload
-          unzip -tq cIphone-1.0.1-graphics-test.ipa
+          zip -qry cIphone-1.0.1-clock-test.ipa Payload
+          unzip -tq cIphone-1.0.1-clock-test.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: cIphone-1.0.1-graphics-test
-          path: cIphone-1.0.1-graphics-test.ipa
+          name: cIphone-1.0.1-clock-test
+          path: cIphone-1.0.1-clock-test.ipa
           if-no-files-found: error
