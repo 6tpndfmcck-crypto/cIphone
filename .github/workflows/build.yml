@@ -60,51 +60,17 @@ jobs:
           done
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
           test "$bundle_id" = "co.angelintheskies.ciphone"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "1.0.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "1.0.1"
           icon_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles:0' "$app/Info.plist")"
           compgen -G "$app/$icon_name*.png" > /dev/null
           test ! -e "$app/Frameworks/Python.framework"
+          node scripts/test_c_runtime.mjs "$app/c-runtime"
           mkdir Payload
           cp -R "$app" Payload/
-          zip -qry cIphone.ipa Payload
-          unzip -tq cIphone.ipa
+          zip -qry cIphone-1.0.1-graphics-test.ipa Payload
+          unzip -tq cIphone-1.0.1-graphics-test.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: cIphone
-          path: cIphone.ipa
+          name: cIphone-1.0.1-graphics-test
+          path: cIphone-1.0.1-graphics-test.ipa
           if-no-files-found: error
-
-  publish-beta:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release cIphone v0.3-beta.0'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: cIphone
-      - name: Verify and publish the beta IPA
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import plistlib
-          from zipfile import ZipFile
-          with ZipFile("cIphone.ipa") as ipa:
-              assert ipa.testzip() is None
-              info = plistlib.loads(ipa.read("Payload/cIphone.app/Info.plist"))
-              assert info["CFBundleShortVersionString"] == "0.3.0", info
-          PY
-          sha256sum cIphone.ipa > cIphone_SHA256.txt
-          cat > release-notes.md <<'NOTES'
-          the white placeholder is gone :D
-
-          ciphone has its own icon now. dark tile, blue swirls, big C/C++ in the middle. the app version shows 0.3.0
-
-          have fun with the ipa
-          NOTES
-          gh release create v0.3-beta.0 cIphone.ipa cIphone_SHA256.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "cIphone v0.3-beta.0" --notes-file release-notes.md

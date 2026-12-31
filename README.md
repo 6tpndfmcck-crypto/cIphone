@@ -33,6 +33,8 @@ The current build compiles one source file at a time and includes the C and C++ 
 
 ## Graphics window
 
+The graphics test build shows version `1.0.1` in Settings. The published `1.0.0` release does not include the graphics header or demo.
+
 In **Files → Examples**, open **Touch graphics demo** and tap **Run**. Drag on the canvas to move the ball and tap **Close** to stop it. The graphics build works offline and the console still captures program output.
 
 Include `<ciphone_graphics.h>` from either C or C++. Use `graphics_open(width, height)` to open the window, and `graphics_rect`, `graphics_circle`, and `graphics_text` to draw. The [demo source](c-runtime/graphics-demo.c) shows how to request animation frames and receive touch coordinates. For C++ callbacks, use `extern "C"`. This API provides one 2D canvas per run.

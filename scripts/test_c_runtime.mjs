@@ -2,15 +2,26 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-const assets = Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar", "iostream.pch"].map(name => [
-    name, new Uint8Array(readFileSync(".c-toolchain/" + name)).buffer
-]));
-assets["ciphone_graphics.h"] = new Uint8Array(readFileSync("c-runtime/ciphone_graphics.h")).buffer;
+const bundle = process.argv[2];
+const runtime = bundle ?? "c-runtime";
+const assets = bundle
+    ? Object.fromEntries(Object.entries(runInThisContext(
+        readFileSync(bundle + "/toolchain.js", "utf8") + "\ntoolchain"
+      )).map(([name, encoded]) => [name, Uint8Array.from(Buffer.from(encoded, "base64")).buffer]))
+    : Object.fromEntries(["clang", "lld", "memfs", "sysroot.tar", "iostream.pch"].map(name => [
+        name, new Uint8Array(readFileSync(".c-toolchain/" + name)).buffer
+      ]));
+if (!bundle) assets["ciphone_graphics.h"] = new Uint8Array(readFileSync(runtime + "/ciphone_graphics.h")).buffer;
+assert.deepEqual(new Uint8Array(assets["ciphone_graphics.h"]),
+    new Uint8Array(readFileSync(runtime + "/ciphone_graphics.h")));
+
 let events;
 globalThis.self = { postMessage: event => events.push(event) };
-runInThisContext(readFileSync(".c-toolchain/shared.js", "utf8") + "\n" +
-                 readFileSync("c-runtime/graphics-worker.js", "utf8") + "\n" +
-                 readFileSync("c-runtime/worker.js", "utf8"));
+const worker = bundle
+    ? runInThisContext(readFileSync(bundle + "/worker-source.js", "utf8") + "\nworkerSource")
+    : [".c-toolchain/shared.js", "c-runtime/graphics-worker.js", "c-runtime/worker.js"]
+        .map(path => readFileSync(path, "utf8")).join("\n");
+runInThisContext(worker);
 
 async function execute(source, stdin = "", language = "c") {
     events = [];
@@ -102,7 +113,7 @@ assert.equal(cppWithMacro.last.type, "done");
 assert.equal(cppWithMacro.output, "1");
 assert.ok(cppWithMacro.stages.includes("Compiling source"));
 
-const demo = readFileSync("c-runtime/graphics-demo.c", "utf8");
+const demo = readFileSync(runtime + "/graphics-demo.c", "utf8");
 await execute(demo);
 assert.equal(events.at(-1).type, "frame", JSON.stringify(events));
 assert.deepEqual(events.find(event => event.type === "graphics").commands, [["width", 320], ["height", 320]]);
