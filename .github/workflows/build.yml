@@ -58,6 +58,8 @@ jobs:
           for resource in index.html runtime.js worker-source.js toolchain.js wasm-clang-LICENSE wasm-clang-LICENSE.llvm; do
             test -s "$app/c-runtime/$resource"
           done
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
+          test "$bundle_id" = "co.angelintheskies.ciphone"
           test ! -e "$app/Frameworks/Python.framework"
           mkdir Payload
           cp -R "$app" Payload/

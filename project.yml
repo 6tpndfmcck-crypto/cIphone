@@ -1,6 +1,6 @@
 name: cIphone
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: co.angelintheskies
   deploymentTarget:
     iOS: "16.4"
 targets:
@@ -27,7 +27,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.ciphone
+        PRODUCT_BUNDLE_IDENTIFIER: co.angelintheskies.ciphone
         MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "200"
         GENERATE_INFOPLIST_FILE: NO
