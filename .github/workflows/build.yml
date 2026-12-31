@@ -60,6 +60,8 @@ jobs:
           done
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
           test "$bundle_id" = "co.angelintheskies.ciphone"
+          icon_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles:0' "$app/Info.plist")"
+          compgen -G "$app/$icon_name*.png" > /dev/null
           test ! -e "$app/Frameworks/Python.framework"
           mkdir Payload
           cp -R "$app" Payload/

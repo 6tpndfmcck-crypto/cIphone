@@ -1,5 +1,7 @@
 # cIphone
 
+<img src="sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="96" alt="cIphone app icon">
+
 A local C workspace for iPhone, based on PyPhone’s editor, console, and file browser.
 
 ## Download
